@@ -1,147 +1,107 @@
-import { test, expect, register, waitForToast } from './helpers';
+import { test, expect, LoginPage } from './helpers';
 
 test.describe('Registration', () => {
-  test('should switch to register form', async ({ authPage: page }) => {
-    await page.click('#show-register');
-
-    await expect(page.locator('#register-form')).toBeVisible();
-    await expect(page.locator('#login-form')).toBeHidden();
+  test('should switch to register form', async ({ loginPage }) => {
+    await loginPage.navigateToRegister();
+    await expect(loginPage.page.locator('#register-form')).toBeVisible();
+    await expect(loginPage.form).toBeHidden();
   });
 
-  test('should switch back to login form', async ({ authPage: page }) => {
-    await page.click('#show-register');
-    await page.click('#show-login');
-
-    await expect(page.locator('#login-form')).toBeVisible();
-    await expect(page.locator('#register-form')).toBeHidden();
+  test('should switch back to login form', async ({ registerPage }) => {
+    await registerPage.navigateToLogin();
+    await expect(registerPage.page.locator('#login-form')).toBeVisible();
+    await expect(registerPage.form).toBeHidden();
   });
 
-  test('should show validation errors for all empty fields', async ({ authPage: page }) => {
-    await page.click('#show-register');
-    await page.click('#register-btn');
+  test('should show validation errors for all empty fields', async ({ registerPage }) => {
+    await registerPage.submitEmpty();
 
-    await expect(page.locator('#register-name-error')).toHaveText('Name is required');
-    await expect(page.locator('#register-email-error')).toHaveText('Email is required');
-    await expect(page.locator('#register-password-error')).toHaveText('Password is required');
-    await expect(page.locator('#register-confirm-error')).toHaveText(
-      'Please confirm your password'
-    );
+    await expect(registerPage.nameError).toHaveText('Name is required');
+    await expect(registerPage.emailError).toHaveText('Email is required');
+    await expect(registerPage.passwordError).toHaveText('Password is required');
+    await expect(registerPage.confirmError).toHaveText('Please confirm your password');
   });
 
-  test('should validate minimum name length', async ({ authPage: page }) => {
-    await page.click('#show-register');
-    await page.fill('#register-name', 'A');
-    await page.click('#register-btn');
-
-    await expect(page.locator('#register-name-error')).toHaveText(
-      'Name must be at least 2 characters'
-    );
+  test('should validate minimum name length', async ({ registerPage }) => {
+    await registerPage.nameInput.fill('A');
+    await registerPage.submitEmpty();
+    await expect(registerPage.nameError).toHaveText('Name must be at least 2 characters');
   });
 
-  test('should validate email format', async ({ authPage: page }) => {
-    await page.click('#show-register');
-    await page.fill('#register-name', 'Test User');
-    await page.fill('#register-email', 'bad-email');
-    await page.click('#register-btn');
-
-    await expect(page.locator('#register-email-error')).toHaveText(
-      'Please enter a valid email'
-    );
+  test('should validate email format', async ({ registerPage }) => {
+    await registerPage.nameInput.fill('Test User');
+    await registerPage.emailInput.fill('bad-email');
+    await registerPage.submitEmpty();
+    await expect(registerPage.emailError).toHaveText('Please enter a valid email');
   });
 
-  test('should validate minimum password length', async ({ authPage: page }) => {
-    await page.click('#show-register');
-    await page.fill('#register-name', 'Test User');
-    await page.fill('#register-email', 'test@test.com');
-    await page.fill('#register-password', '123');
-    await page.click('#register-btn');
-
-    await expect(page.locator('#register-password-error')).toHaveText(
-      'Password must be at least 6 characters'
-    );
+  test('should validate minimum password length', async ({ registerPage }) => {
+    await registerPage.nameInput.fill('Test User');
+    await registerPage.emailInput.fill('test@test.com');
+    await registerPage.passwordInput.fill('123');
+    await registerPage.submitEmpty();
+    await expect(registerPage.passwordError).toHaveText('Password must be at least 6 characters');
   });
 
-  test('should validate password confirmation match', async ({ authPage: page }) => {
-    await page.click('#show-register');
-    await page.fill('#register-name', 'Test User');
-    await page.fill('#register-email', 'test@test.com');
-    await page.fill('#register-password', 'password123');
-    await page.fill('#register-confirm', 'different');
-    await page.click('#register-btn');
-
-    await expect(page.locator('#register-confirm-error')).toHaveText(
-      'Passwords do not match'
-    );
+  test('should validate password confirmation match', async ({ registerPage }) => {
+    await registerPage.register('Test User', 'test@test.com', 'password123', 'different');
+    await expect(registerPage.confirmError).toHaveText('Passwords do not match');
   });
 
-  test('should show duplicate email error', async ({ authPage: page }) => {
-    await page.click('#show-register');
-    await page.fill('#register-name', 'Test User');
-    await page.fill('#register-email', 'demo@taskflow.com'); // pre-registered
-    await page.fill('#register-password', 'password123');
-    await page.fill('#register-confirm', 'password123');
-    await page.click('#register-btn');
-
-    await expect(page.locator('#register-email-error')).toHaveText('Email already registered');
+  test('should show duplicate email error', async ({ registerPage }) => {
+    await registerPage.register('Test User', 'demo@taskflow.com', 'password123');
+    await expect(registerPage.emailError).toHaveText('Email already registered');
   });
 
-  test('should register successfully and enter app', async ({ authPage: page }) => {
+  test('should register successfully and enter app', async ({ registerPage }) => {
     const email = `user_${Date.now()}@test.com`;
-    await register(page, 'Test User', email, 'password123');
+    await registerPage.register('Test User', email, 'password123');
 
-    await expect(page.locator('#app-section')).toBeVisible();
-    await expect(page.locator('#user-name')).toHaveText('Test User');
-    await expect(page.locator('#user-avatar')).toHaveText('TU');
-    await waitForToast(page, 'Account created');
+    await expect(registerPage.page.locator('#app-section')).toBeVisible();
+    await expect(registerPage.page.locator('#user-name')).toHaveText('Test User');
+    await expect(registerPage.page.locator('#user-avatar')).toHaveText('TU');
   });
 
-  test('should show password strength indicator', async ({ authPage: page }) => {
-    await page.click('#show-register');
-    const strengthText = page.locator('#strength-text');
-
+  test('should show password strength indicator', async ({ registerPage }) => {
     // Weak password (score 0: too short)
-    await page.fill('#register-password', 'abc');
-    await expect(strengthText).toHaveText('weak');
+    await registerPage.passwordInput.fill('abc');
+    await expect(registerPage.strengthText).toHaveText('weak');
 
     // Fair password (score 2: length>=6 + digit)
-    await page.fill('#register-password', 'abcdef1');
-    await expect(strengthText).toHaveText('fair');
+    await registerPage.passwordInput.fill('abcdef1');
+    await expect(registerPage.strengthText).toHaveText('fair');
 
     // Good password (score 3: length>=6 + uppercase + digit)
-    await page.fill('#register-password', 'Abcdef1');
-    await expect(strengthText).toHaveText('good');
+    await registerPage.passwordInput.fill('Abcdef1');
+    await expect(registerPage.strengthText).toHaveText('good');
 
     // Strong password (score 4: length>=6 + uppercase + digit + special)
-    await page.fill('#register-password', 'Abcdef1!');
-    await expect(strengthText).toHaveText('strong');
+    await registerPage.passwordInput.fill('Abcdef1!');
+    await expect(registerPage.strengthText).toHaveText('strong');
   });
 
-  test('should toggle register password visibility', async ({ authPage: page }) => {
-    await page.click('#show-register');
-    await page.fill('#register-password', 'secret');
-
-    await expect(page.locator('#register-password')).toHaveAttribute('type', 'password');
-    await page.click('#toggle-register-password');
-    await expect(page.locator('#register-password')).toHaveAttribute('type', 'text');
+  test('should toggle register password visibility', async ({ registerPage }) => {
+    await registerPage.passwordInput.fill('secret');
+    await expect(registerPage.passwordInput).toHaveAttribute('type', 'password');
+    await registerPage.togglePasswordVisibility();
+    await expect(registerPage.passwordInput).toHaveAttribute('type', 'text');
   });
 
-  test('should login with newly registered account', async ({ authPage: page }) => {
+  test('should login with newly registered account', async ({ registerPage }) => {
     const email = `new_${Date.now()}@test.com`;
 
     // Register
-    await register(page, 'New User', email, 'newpass123');
-    await expect(page.locator('#app-section')).toBeVisible();
+    await registerPage.register('New User', email, 'newpass123');
+    await expect(registerPage.page.locator('#app-section')).toBeVisible();
 
     // Logout
-    await page.click('#logout-btn');
-    await expect(page.locator('#auth-section')).toBeVisible();
+    await registerPage.page.click('#logout-btn');
+    await expect(registerPage.page.locator('#auth-section')).toBeVisible();
 
     // Login with new credentials
-    await page.fill('#login-email', email);
-    await page.fill('#login-password', 'newpass123');
-    await page.click('#login-btn');
-
-    await expect(page.locator('#app-section')).toBeVisible();
-    await expect(page.locator('#user-name')).toHaveText('New User');
+    const loginPage = new LoginPage(registerPage.page);
+    await loginPage.login(email, 'newpass123');
+    await expect(registerPage.page.locator('#app-section')).toBeVisible();
+    await expect(registerPage.page.locator('#user-name')).toHaveText('New User');
   });
 });

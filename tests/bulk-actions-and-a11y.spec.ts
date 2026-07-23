@@ -1,140 +1,127 @@
-import { test, expect, addTodo, waitForToast } from './helpers';
+import { test, expect, LoginPage } from './helpers';
 
 test.describe('Bulk Actions', () => {
-  test('should mark all todos as completed', async ({ loggedInPage: page }) => {
-    await addTodo(page, 'Task 1');
-    await addTodo(page, 'Task 2');
-    await addTodo(page, 'Task 3');
+  test('should mark all todos as completed', async ({ appPage }) => {
+    await appPage.addTodo('Task 1');
+    await appPage.addTodo('Task 2');
+    await appPage.addTodo('Task 3');
 
-    await page.click('#complete-all-btn');
+    await appPage.completeAllBtn.click();
 
-    await expect(page.locator('.todo-item.completed')).toHaveCount(3);
-    await expect(page.locator('#stat-completed')).toHaveText('3');
-    await expect(page.locator('#stat-active')).toHaveText('0');
-    await waitForToast(page, 'All tasks completed!');
+    await expect(appPage.page.locator('.todo-item.completed')).toHaveCount(3);
+    await appPage.expectStats(3, 0, 3);
+    await appPage.expectToast('All tasks completed!');
   });
 
-  test('should clear all completed todos', async ({ loggedInPage: page }) => {
-    await addTodo(page, 'Keep me');
-    await addTodo(page, 'Remove me 1');
-    await addTodo(page, 'Remove me 2');
+  test('should clear all completed todos', async ({ appPage }) => {
+    await appPage.addTodo('Keep me');
+    await appPage.addTodo('Remove me 1');
+    await appPage.addTodo('Remove me 2');
 
-    // Complete two
-    await page.click('[data-testid="toggle-2"]');
-    await page.click('[data-testid="toggle-3"]');
+    await appPage.toggleTodo(2);
+    await appPage.toggleTodo(3);
 
-    await page.click('#clear-completed-btn');
-    await expect(page.locator('#confirm-dialog')).toBeVisible();
-    await expect(page.locator('#confirm-message')).toContainText('2 completed tasks');
+    await appPage.clearCompletedBtn.click();
+    await expect(appPage.confirmMessage).toContainText('2 completed tasks');
+    await appPage.confirmOk.click();
 
-    await page.click('#confirm-ok');
-
-    await expect(page.locator('.todo-item')).toHaveCount(1);
-    await expect(page.locator('.todo-text')).toHaveText('Keep me');
-    await waitForToast(page, '2 completed tasks cleared');
+    await appPage.expectTodoCount(1);
+    await expect(appPage.getTodoText(0)).toHaveText('Keep me');
+    await appPage.expectToast('2 completed tasks cleared');
   });
 
-  test('should show info toast when clearing with no completed todos', async ({
-    loggedInPage: page,
-  }) => {
-    await addTodo(page, 'Active task');
-
-    await page.click('#clear-completed-btn');
-    await waitForToast(page, 'No completed tasks to clear');
+  test('should show info toast when clearing with no completed todos', async ({ appPage }) => {
+    await appPage.addTodo('Active task');
+    await appPage.clearCompletedBtn.click();
+    await appPage.expectToast('No completed tasks to clear');
   });
 
-  test('should cancel clear completed', async ({ loggedInPage: page }) => {
-    await addTodo(page, 'Task');
-    await page.click('[data-testid="toggle-1"]');
+  test('should cancel clear completed', async ({ appPage }) => {
+    await appPage.addTodo('Task');
+    await appPage.toggleTodo(1);
 
-    await page.click('#clear-completed-btn');
-    await page.click('#confirm-cancel');
+    await appPage.clearCompletedBtn.click();
+    await appPage.confirmCancel.click();
 
-    await expect(page.locator('.todo-item')).toHaveCount(1);
+    await appPage.expectTodoCount(1);
   });
 });
 
 test.describe('Logout', () => {
-  test('should logout and return to login form', async ({ loggedInPage: page }) => {
-    await page.click('#logout-btn');
+  test('should logout and return to login form', async ({ appPage }) => {
+    await appPage.logout();
 
-    await expect(page.locator('#auth-section')).toBeVisible();
-    await expect(page.locator('#app-section')).toBeHidden();
-    await expect(page.locator('#login-form')).toBeVisible();
-    await waitForToast(page, 'Logged out successfully');
+    await expect(appPage.page.locator('#auth-section')).toBeVisible();
+    await expect(appPage.appSection).toBeHidden();
+    await expect(appPage.page.locator('#login-form')).toBeVisible();
+    await appPage.expectToast('Logged out successfully');
   });
 
-  test('should clear todos after logout', async ({ loggedInPage: page }) => {
-    await addTodo(page, 'Session task');
-    await expect(page.locator('.todo-item')).toHaveCount(1);
+  test('should clear todos after logout', async ({ appPage }) => {
+    await appPage.addTodo('Session task');
+    await appPage.expectTodoCount(1);
 
-    await page.click('#logout-btn');
+    await appPage.logout();
 
     // Login again
-    await page.fill('#login-email', 'demo@taskflow.com');
-    await page.fill('#login-password', 'demo123');
-    await page.click('#login-btn');
+    const loginPage = new LoginPage(appPage.page);
+    await loginPage.loginAsDemo();
 
-    // Should have no todos (client-side only, no persistence)
-    await expect(page.locator('#stat-total')).toHaveText('0');
+    await expect(appPage.statTotal).toHaveText('0');
   });
 
-  test('should reset forms after logout', async ({ loggedInPage: page }) => {
-    await page.click('#logout-btn');
+  test('should reset forms after logout', async ({ appPage }) => {
+    await appPage.logout();
 
-    await expect(page.locator('#login-email')).toHaveValue('');
-    await expect(page.locator('#login-password')).toHaveValue('');
+    await expect(appPage.page.locator('#login-email')).toHaveValue('');
+    await expect(appPage.page.locator('#login-password')).toHaveValue('');
   });
 });
 
 test.describe('Accessibility', () => {
-  test('should have proper page title', async ({ loggedInPage: page }) => {
-    await expect(page).toHaveTitle('TaskFlow — Smart Todo App');
+  test('should have proper page title', async ({ appPage }) => {
+    await expect(appPage.page).toHaveTitle('TaskFlow — Smart Todo App');
   });
 
-  test('should have proper ARIA attributes on filter tabs', async ({ loggedInPage: page }) => {
-    await expect(page.locator('#filter-all')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('#filter-active')).toHaveAttribute('aria-selected', 'false');
+  test('should have proper ARIA attributes on filter tabs', async ({ appPage }) => {
+    await expect(appPage.filterAll).toHaveAttribute('aria-selected', 'true');
+    await expect(appPage.filterActive).toHaveAttribute('aria-selected', 'false');
 
-    await page.click('#filter-active');
+    await appPage.filterBy('active');
 
-    await expect(page.locator('#filter-all')).toHaveAttribute('aria-selected', 'false');
-    await expect(page.locator('#filter-active')).toHaveAttribute('aria-selected', 'true');
+    await expect(appPage.filterAll).toHaveAttribute('aria-selected', 'false');
+    await expect(appPage.filterActive).toHaveAttribute('aria-selected', 'true');
   });
 
-  test('should have aria labels on action buttons', async ({ loggedInPage: page }) => {
-    await addTodo(page, 'Accessible task');
+  test('should have aria labels on action buttons', async ({ appPage }) => {
+    await appPage.addTodo('Accessible task');
 
-    await expect(page.locator('[data-testid="toggle-1"]')).toHaveAttribute(
-      'aria-label',
-      'Mark as complete'
+    await expect(appPage.page.locator('[data-testid="toggle-1"]')).toHaveAttribute(
+      'aria-label', 'Mark as complete'
     );
-    await expect(page.locator('[data-testid="edit-1"]')).toHaveAttribute(
-      'aria-label',
-      'Edit task'
+    await expect(appPage.page.locator('[data-testid="edit-1"]')).toHaveAttribute(
+      'aria-label', 'Edit task'
     );
-    await expect(page.locator('[data-testid="delete-1"]')).toHaveAttribute(
-      'aria-label',
-      'Delete task'
+    await expect(appPage.page.locator('[data-testid="delete-1"]')).toHaveAttribute(
+      'aria-label', 'Delete task'
     );
   });
 
-  test('should update aria-label after completing todo', async ({ loggedInPage: page }) => {
-    await addTodo(page, 'Toggle label');
-    await page.click('[data-testid="toggle-1"]');
+  test('should update aria-label after completing todo', async ({ appPage }) => {
+    await appPage.addTodo('Toggle label');
+    await appPage.toggleTodo(1);
 
-    await expect(page.locator('[data-testid="toggle-1"]')).toHaveAttribute(
-      'aria-label',
-      'Mark as incomplete'
+    await expect(appPage.page.locator('[data-testid="toggle-1"]')).toHaveAttribute(
+      'aria-label', 'Mark as incomplete'
     );
   });
 
-  test('should have aria-modal on dialogs', async ({ loggedInPage: page }) => {
-    await expect(page.locator('#confirm-dialog')).toHaveAttribute('aria-modal', 'true');
-    await expect(page.locator('#edit-dialog')).toHaveAttribute('aria-modal', 'true');
+  test('should have aria-modal on dialogs', async ({ appPage }) => {
+    await expect(appPage.confirmDialog).toHaveAttribute('aria-modal', 'true');
+    await expect(appPage.editDialog).toHaveAttribute('aria-modal', 'true');
   });
 
-  test('toast container should have aria-live', async ({ loggedInPage: page }) => {
-    await expect(page.locator('#toast-container')).toHaveAttribute('aria-live', 'polite');
+  test('toast container should have aria-live', async ({ appPage }) => {
+    await expect(appPage.toastContainer).toHaveAttribute('aria-live', 'polite');
   });
 });

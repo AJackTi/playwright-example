@@ -1,60 +1,42 @@
-import { test as base, expect, Page } from '@playwright/test';
+import { test as base, expect } from '@playwright/test';
+import { LoginPage } from './pages/login.page';
+import { RegisterPage } from './pages/register.page';
+import { AppPage } from './pages/app.page';
 
 // ===== FIXTURES =====
 type TestFixtures = {
-  /** Navigate to the app and ensure auth section is visible */
-  authPage: Page;
-  /** Login with demo user and land on the app dashboard */
-  loggedInPage: Page;
+  loginPage: LoginPage;
+  registerPage: RegisterPage;
+  appPage: AppPage;
 };
 
 export const test = base.extend<TestFixtures>({
-  authPage: async ({ page }, use) => {
-    await page.goto('/');
-    await expect(page.locator('#auth-section')).toBeVisible();
-    await use(page);
+  loginPage: async ({ page }, use) => {
+    const loginPage = new LoginPage(page);
+    await loginPage.goto();
+    await use(loginPage);
   },
 
-  loggedInPage: async ({ page }, use) => {
-    await page.goto('/');
-    await page.fill('#login-email', 'demo@taskflow.com');
-    await page.fill('#login-password', 'demo123');
-    await page.click('#login-btn');
-    await expect(page.locator('#app-section')).toBeVisible();
-    await use(page);
+  registerPage: async ({ page }, use) => {
+    const loginPage = new LoginPage(page);
+    await loginPage.goto();
+    await loginPage.navigateToRegister();
+    const registerPage = new RegisterPage(page);
+    await expect(registerPage.form).toBeVisible();
+    await use(registerPage);
+  },
+
+  appPage: async ({ page }, use) => {
+    const loginPage = new LoginPage(page);
+    await loginPage.goto();
+    await loginPage.loginAsDemo();
+    const appPage = new AppPage(page);
+    await appPage.waitForApp();
+    await use(appPage);
   },
 });
 
 export { expect };
-
-// ===== HELPERS =====
-export async function login(page: Page, email: string, password: string) {
-  await page.fill('#login-email', email);
-  await page.fill('#login-password', password);
-  await page.click('#login-btn');
-}
-
-export async function register(
-  page: Page,
-  name: string,
-  email: string,
-  password: string,
-  confirm?: string
-) {
-  await page.click('#show-register');
-  await page.fill('#register-name', name);
-  await page.fill('#register-email', email);
-  await page.fill('#register-password', password);
-  await page.fill('#register-confirm', confirm ?? password);
-  await page.click('#register-btn');
-}
-
-export async function addTodo(page: Page, text: string, priority: 'low' | 'medium' | 'high' = 'medium') {
-  await page.fill('#todo-input', text);
-  await page.selectOption('#todo-priority', priority);
-  await page.click('#add-todo-btn');
-}
-
-export async function waitForToast(page: Page, text: string) {
-  await expect(page.locator('.toast', { hasText: text })).toBeVisible();
-}
+export { LoginPage } from './pages/login.page';
+export { RegisterPage } from './pages/register.page';
+export { AppPage } from './pages/app.page';
