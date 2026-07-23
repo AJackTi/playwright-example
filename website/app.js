@@ -821,6 +821,51 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#shortcuts-dialog').addEventListener('click', (e) => { if (e.target === $('#shortcuts-dialog')) closeShortcutsDialog(); });
   document.addEventListener('keydown', handleKeyboardShortcuts);
 
+  // Clear all button with native confirm dialog
+  const clearAllBtn = $('#clear-all-btn');
+  if (clearAllBtn) {
+    clearAllBtn.addEventListener('click', () => {
+      const confirmed = confirm('Are you sure you want to delete ALL tasks? This cannot be undone.');
+      if (confirmed) {
+        const count = state.todos.length;
+        state.todos = [];
+        state.nextId = 1;
+        renderTodos();
+        showToast(`${count} tasks deleted`, 'success');
+        console.log(`[TaskFlow] Cleared ${count} tasks`);
+      }
+    });
+  }
+
   // Pre-register demo user
   users['demo@taskflow.com'] = { name: 'Demo User', email: 'demo@taskflow.com', password: 'demo123' };
+
+  // Console log for monitoring
+  console.log('[TaskFlow] App initialized');
 });
+
+// ===== SIMULATED API =====
+// Exposes API-like methods for Playwright API testing
+window.__taskflowAPI = {
+  getTodos: () => ({ status: 200, data: state.todos }),
+  addTodo: (text, priority = 'medium') => {
+    if (!text || !text.trim()) return { status: 400, error: 'Text is required' };
+    const todo = { id: state.nextId++, text: text.trim(), priority, completed: false, createdAt: new Date().toISOString() };
+    state.todos.unshift(todo);
+    renderTodos();
+    return { status: 201, data: todo };
+  },
+  deleteTodo: (id) => {
+    const idx = state.todos.findIndex(t => t.id === id);
+    if (idx === -1) return { status: 404, error: 'Todo not found' };
+    state.todos.splice(idx, 1);
+    renderTodos();
+    return { status: 200, data: { deleted: id } };
+  },
+  getStats: () => {
+    const total = state.todos.length;
+    const completed = state.todos.filter(t => t.completed).length;
+    return { status: 200, data: { total, active: total - completed, completed } };
+  },
+};
+
