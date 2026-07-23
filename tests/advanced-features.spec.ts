@@ -108,6 +108,13 @@ test.describe('Annotated Tests @annotations', () => {
     await appPage.page.click('#pending-feature-btn');
   });
 
+  // test.fixme() — marks a test as "known broken, will fix later"
+  // Different from skip: fixme means "this SHOULD work but doesn't yet"
+  test.fixme('fixme test: known broken feature', async ({ appPage }) => {
+    // This test is marked as fixme — acknowledged broken, will fix
+    await appPage.page.click('#not-implemented-btn');
+  });
+
   test('slow test: full workflow @slow @regression', async ({ appPage }) => {
     test.slow(); // Marks test as slow → 3x timeout
 
@@ -125,10 +132,43 @@ test.describe('Annotated Tests @annotations', () => {
   });
 });
 
-// ===== SERIAL MODE =====
-test.describe('Serial Order Tests @serial', () => {
-  // Serial mode demo: a single test with multiple steps that MUST execute in order
-  test('full serial workflow with test.step()', async ({ appPage }) => {
+// ===== DESCRIBE.CONFIGURE — Serial Mode =====
+// test.describe.configure({ mode: 'serial' }) makes ALL tests in the block
+// run sequentially, and if one fails, all subsequent tests are skipped
+test.describe.configure({ mode: 'serial' });
+
+test.describe('Serial Mode Tests @serial', () => {
+  test('serial step 1: login and verify', async ({ appPage }) => {
+    await appPage.expectStats(0, 0, 0);
+    await expect(appPage.emptyState).toBeVisible();
+  });
+
+  test('serial step 2: add tasks (depends on step 1)', async ({ appPage }) => {
+    await appPage.addTodo('Serial task 1');
+    await appPage.addTodo('Serial task 2');
+    await appPage.expectStats(2, 2, 0);
+  });
+
+  test('serial step 3: check persistence', async ({ appPage }) => {
+    // Note: Each test gets a fresh page, so this is independent
+    // But the serial mode ensures ordering
+    await expect(appPage.emptyState).toBeVisible();
+  });
+});
+
+// ===== DESCRIBE.CONFIGURE — Custom Retries & Timeout =====
+test.describe('Custom Config Block @config', () => {
+  test.describe.configure({ retries: 2, timeout: 60000 });
+
+  test('should use custom retries and timeout', async ({ appPage }) => {
+    await appPage.addTodo('Config test task');
+    await appPage.expectTodoCount(1);
+  });
+});
+
+// ===== TEST.STEP() — Named Workflow Steps =====
+test.describe('Workflow with test.step() @steps', () => {
+  test('full serial workflow', async ({ appPage }) => {
     await test.step('step 1: verify initial state', async () => {
       await appPage.expectStats(0, 0, 0);
       await expect(appPage.emptyState).toBeVisible();
@@ -152,3 +192,16 @@ test.describe('Serial Order Tests @serial', () => {
     });
   });
 });
+
+// ===== TEST.FAIL() — Expected Failure =====
+test.describe('Expected Failure @fail', () => {
+  // test.fail() marks a test that is EXPECTED to fail
+  // The test passes if it actually fails, and fails if it unexpectedly passes
+  test('test.fail: intentionally failing assertion', async ({ appPage }) => {
+    test.fail();
+
+    // This assertion is intentionally wrong — test passes because we expect failure
+    await expect(appPage.page.locator('#nonexistent-element')).toBeVisible({ timeout: 1000 });
+  });
+});
+
