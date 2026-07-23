@@ -1,10 +1,10 @@
 # 🎭 Playwright Testing Showcase
 
-> A comprehensive, production-ready Playwright testing project with **220+ automated tests** covering every major framework feature. Built around a real-world Todo application called **TaskFlow**.
+> A comprehensive, production-ready Playwright testing project with **230 automated tests** covering every major framework feature. Built around a real-world Todo application called **TaskFlow**.
 
 ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=node.js&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-1.61+-2EAD33?logo=playwright&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-223%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-228%20passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
 ---
@@ -30,7 +30,7 @@ This project is a **complete, hands-on example** of how to use [Playwright](http
 It includes:
 
 - ✅ A fully working **demo web app** (TaskFlow — a smart todo app)
-- ✅ **220+ automated tests** organized by feature
+- ✅ **230 automated tests** organized by feature
 - ✅ **Every major Playwright feature** demonstrated with real tests
 - ✅ **CI/CD pipeline** with GitHub Actions
 - ✅ **Production-grade config** with multi-browser, retries, reporters
@@ -296,11 +296,12 @@ Each test file demonstrates specific Playwright features:
 
 | File | Tests | What You'll Learn |
 |------|-------|-------------------|
-| `login.spec.ts` | 11 | Form validation, error handling |
-| `register.spec.ts` | 14 | Password strength, field validation |
-| `todo-crud.spec.ts` | 22 | Create, read, update, delete operations |
-| `search-filter.spec.ts` | 11 | Live search, filter tabs |
-| `features.spec.ts` | 18 | Navigation, theme, tables, forms, drag & drop |
+| `login.spec.ts` | 9 | Form validation, error handling |
+| `register.spec.ts` | 12 | Password strength, field validation |
+| `todo-crud.spec.ts` | 26 | Create, read, update, delete operations |
+| `search-filter.spec.ts` | 14 | Live search, filter tabs |
+| `features.spec.ts` | 17 | Navigation, theme, tables, forms, drag & drop |
+| `bulk-actions-and-a11y.spec.ts` | 13 | Bulk operations, ARIA roles |
 | `visual-regression.spec.ts` | 6 | `toHaveScreenshot()` comparisons |
 | `network-mocking.spec.ts` | 6 | `page.route()`, mock APIs, abort requests |
 | `file-handling.spec.ts` | 5 | Upload/download files |
@@ -310,10 +311,10 @@ Each test file demonstrates specific Playwright features:
 | `emulation.spec.ts` | 6 | Device, locale, timezone emulation |
 | `keyboard-shortcuts.spec.ts` | 7 | Keyboard simulation |
 | `web-first-locators.spec.ts` | 7 | Modern locator strategies |
-| `advanced-features.spec.ts` | 17 | Parameterized, soft asserts, tags |
+| `advanced-features.spec.ts` | 23 | Parameterized, soft asserts, serial mode, tags |
 | `advanced-browser.spec.ts` | 16 | Dialogs, contexts, storage, HAR |
 | `remaining-features.spec.ts` | 30 | API, polling, snapshots, hooks, mouse |
-| `final-features.spec.ts` | 20 | A11y, media emulation, popups, auto fixtures |
+| `final-features.spec.ts` | 17 | A11y, media emulation, popups, auto fixtures |
 | `auth.setup.ts` | 1 | Auth state persistence |
 | `auth-reuse.spec.ts` | 2 | Storage state reuse |
 
