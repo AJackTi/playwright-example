@@ -222,6 +222,10 @@ function navigateTo(pageName) {
   // Update specific pages
   if (pageName === 'table') renderTable();
   if (pageName === 'timer') updateTimerTaskSelect();
+  if (pageName === 'help') {
+    const iframe = $('#help-iframe');
+    if (iframe && !iframe.src) iframe.src = 'help.html';
+  }
 }
 
 // ===== TODO CRUD =====

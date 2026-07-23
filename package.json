@@ -1,31 +1,43 @@
 {
-  "name": "playwright",
+  "name": "playwright-testing-showcase",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "A comprehensive Playwright testing showcase with 220+ tests covering all major framework features",
+  "private": true,
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
     "dev": "npx serve website -l 3333 --no-clipboard",
+
     "test": "npx playwright test --project=chromium",
     "test:all": "npx playwright test",
     "test:firefox": "npx playwright test --project=firefox",
     "test:webkit": "npx playwright test --project=webkit",
     "test:mobile": "npx playwright test --project=mobile-chrome --project=mobile-safari",
+
     "test:ui": "npx playwright test --ui",
     "test:headed": "npx playwright test --headed --project=chromium",
     "test:debug": "npx playwright test --debug --project=chromium",
     "test:trace": "npx playwright test --trace on --project=chromium",
+
     "test:smoke": "npx playwright test --grep @smoke --project=chromium",
     "test:visual": "npx playwright test visual-regression --project=chromium",
     "test:network": "npx playwright test network-mocking --project=chromium",
     "test:clock": "npx playwright test clock-mocking --project=chromium",
     "test:files": "npx playwright test file-handling --project=chromium",
+    "test:a11y": "npx playwright test final-features --grep @a11y --project=chromium",
+    "test:api": "npx playwright test remaining-features --grep @api --project=chromium",
+    "test:auth": "npx playwright test --project=setup --project=chromium-auth",
+
     "test:report": "npx playwright show-report",
-    "test:update-snapshots": "npx playwright test visual-regression --update-snapshots --project=chromium",
-    "test:last-failed": "npx playwright test --last-failed"
+    "test:update-snapshots": "npx playwright test --update-snapshots --project=chromium",
+    "test:last-failed": "npx playwright test --last-failed",
+
+    "postinstall": "npx playwright install --with-deps"
   },
-  "keywords": [],
+  "keywords": ["playwright", "testing", "e2e", "automation", "example"],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "devDependencies": {
     "@playwright/test": "^1.61.1",
     "serve": "^14.2.6"

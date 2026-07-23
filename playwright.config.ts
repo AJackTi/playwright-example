@@ -1,4 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
+import * as path from 'path';
+
+const authFile = path.join(__dirname, '.auth', 'user.json');
 
 export default defineConfig({
   testDir: './tests',
@@ -10,6 +13,8 @@ export default defineConfig({
     ['html', { open: 'never' }],
     ['json', { outputFile: 'test-results/results.json' }],
     ['list'],
+    // Custom reporter
+    ['./tests/reporters/custom-reporter.ts'],
   ],
 
   use: {
@@ -19,8 +24,19 @@ export default defineConfig({
     video: 'retain-on-failure',
   },
 
-  /* Multi-browser projects */
   projects: [
+    /**
+     * Setup project — authenticates and saves state for reuse.
+     * Run explicitly: npx playwright test --project=setup --project=chromium-auth
+     * Demonstrates: storageState, project dependencies pattern
+     */
+    {
+      name: 'setup',
+      testMatch: /auth\.setup\.ts/,
+      timeout: 60000,
+    },
+
+    /* Main browser projects */
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
@@ -33,6 +49,18 @@ export default defineConfig({
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
     },
+
+    /* Authenticated project — reuses saved auth state from setup */
+    {
+      name: 'chromium-auth',
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: authFile,
+      },
+      dependencies: ['setup'],
+      testMatch: /auth-reuse\.spec\.ts/,
+    },
+
     /* Mobile emulation */
     {
       name: 'mobile-chrome',
